@@ -32,7 +32,20 @@ jobs:
       - name: Persist seen.json
         if: always()
         run: |
+          cp seen.json /tmp/my_seen.json
           git config user.name "cw-watch" && git config user.email "cw-watch@users.noreply.github.com"
-          git add seen.json
-          git diff --cached --quiet || git commit -m "update seen.json"
-          git push
+          for i in 1 2 3 4 5; do
+            git fetch origin main
+            git checkout -B main origin/main
+            python3 -c "
+          import json
+          mine = set(json.load(open('/tmp/my_seen.json')))
+          cur = set(json.load(open('seen.json')))
+          json.dump(sorted(mine | cur), open('seen.json','w'))
+          "
+            git add seen.json
+            if git diff --cached --quiet; then echo 'no change'; break; fi
+            git commit -m "update seen.json"
+            if git push origin main; then echo 'pushed'; break; fi
+            sleep 3
+          done
