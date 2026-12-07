@@ -1,0 +1,35 @@
+name: crowdworks-watch
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: crowdworks-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Poll every 15s for ~4.5 minutes
+        env:
+          NTFY_TOPIC: crowdworks-yurin-s4my1y
+          LOOP_SECONDS: "270"
+          POLL_INTERVAL: "15"
+        run: python3 watcher.py
+      - name: Persist seen.json
+        if: always()
+        run: |
+          git config user.name "cw-watch" && git config user.email "cw-watch@users.noreply.github.com"
+          git add seen.json
+          git diff --cached --quiet || git commit -m "update seen.json"
+          git push
