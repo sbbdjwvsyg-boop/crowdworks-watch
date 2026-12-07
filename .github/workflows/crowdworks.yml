@@ -14,16 +14,16 @@ concurrency:
 jobs:
   watch:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 65
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Poll every 15s for ~4.5 minutes
+      - name: Poll every 15s for ~55 minutes
         env:
           NTFY_TOPIC: crowdworks-yurin-s4my1y
-          LOOP_SECONDS: "270"
+          LOOP_SECONDS: "3300"
           POLL_INTERVAL: "15"
         run: python3 watcher.py
       - name: Persist seen.json
