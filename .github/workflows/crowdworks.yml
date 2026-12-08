@@ -18,17 +18,17 @@ jobs:
     timeout-minutes: 65
     steps:
       - uses: actions/checkout@v4
+      - name: Refresh seen.json to latest
+        run: |
+          sleep 20
+          git fetch origin main
+          git checkout origin/main -- seen.json
       - name: Poll every 15s for ~55 minutes
         env:
           NTFY_TOPIC: crowdworks-yurin-s4my1y
           LOOP_SECONDS: "3300"
           POLL_INTERVAL: "15"
         run: python3 watcher.py
-      - name: Chain next run
-        if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh workflow run crowdworks.yml
       - name: Persist seen.json
         if: always()
         run: |
@@ -50,3 +50,8 @@ jobs:
             if git push origin main; then echo 'pushed'; break; fi
             sleep 3
           done
+      - name: Chain next run
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run crowdworks.yml
