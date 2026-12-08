@@ -36,6 +36,7 @@ jobs:
           git config user.name "cw-watch" && git config user.email "cw-watch@users.noreply.github.com"
           for i in 1 2 3 4 5; do
             git fetch origin main
+            git restore seen.json
             git checkout -B main origin/main
             python3 -c "
           import json
