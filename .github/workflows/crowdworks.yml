@@ -42,7 +42,7 @@ jobs:
           import json
           mine = set(json.load(open('/tmp/my_seen.json')))
           cur = set(json.load(open('seen.json')))
-          json.dump(sorted(mine | cur), open('seen.json','w'))
+          json.dump(sorted(mine | cur, key=str), open('seen.json','w'))
           "
             git add seen.json
             if git diff --cached --quiet; then echo 'no change'; break; fi
