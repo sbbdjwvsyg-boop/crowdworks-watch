@@ -56,10 +56,26 @@ def classify(o):
     if any(w in text for w in EXCLUDE): return None
     return "survey"
 
-import os, time
+import os, time, datetime
 NTFY_TOPIC = os.environ.get("NTFY_TOPIC", "crowdworks-yurin-s4my1y")
 LOOP_SECONDS = int(os.environ.get("LOOP_SECONDS", "270"))
 INTERVAL = int(os.environ.get("POLL_INTERVAL", "15"))
+
+def title_key(title):
+    """Series key: strip trailing batch numbers (e.g. '381-390', 'No.3', '第2回')
+    so the same survey posted in numbered batches maps to one key.
+    Digits elsewhere in the title (age ranges etc.) are kept."""
+    t = title.strip()
+    for _ in range(3):
+        t2 = re.sub(r"(?:\s|　)*(?:\d[\d\s\-~〜－ー、,]*|No\.?\s*\d+|第\s*\d+\s*[回弾]|[\(（]\s*\d+\s*[\)）])\s*$", "", t)
+        if t2 == t: break
+        t = t2
+    return re.sub(r"\s+", " ", t).strip()
+
+def jst_day(offset=0):
+    tz = datetime.timezone(datetime.timedelta(hours=9))
+    d = datetime.datetime.now(tz) + datetime.timedelta(days=offset)
+    return d.strftime("%Y%m%d")
 
 def notify(hits):
     lines = [h["url"] for h in hits]
@@ -91,6 +107,15 @@ def run_loop():
             seen.add(jid)
             kind = classify(o)
             if kind:
+                # Same-series dedup (user 2026-12-10: numbered batches of the
+                # same survey kept notifying forever). One notification per
+                # series per day; the title marker rides along in seen.json.
+                key = title_key(o["job_offer"]["title"])
+                marks = {f"t:{key}:{jst_day(0)}", f"t:{key}:{jst_day(-1)}"}
+                if seen & marks:
+                    print(f"skip same-series: {o['job_offer']['title']}", flush=True)
+                    continue
+                seen.add(f"t:{key}:{jst_day(0)}")
                 hits.append({"id": jid, "title": o["job_offer"]["title"], "kind": kind,
                              "price": o["payment"]["task_payment"]["task_price"],
                              "url": f"https://crowdworks.jp/public/jobs/{jid}",
@@ -102,11 +127,11 @@ def run_loop():
                 print(f"notified {len(hits)} hits", flush=True)
             except Exception as e:
                 print(f"notify error: {e}", flush=True)
-            seen_path.write_text(json.dumps(sorted(seen)))
+            seen_path.write_text(json.dumps(sorted(seen, key=str)))
         if time.time() - start >= LOOP_SECONDS:
             break
         time.sleep(INTERVAL)
-    seen_path.write_text(json.dumps(sorted(seen)))
+    seen_path.write_text(json.dumps(sorted(seen, key=str)))
     print(f"done: {total} hits this run", flush=True)
 
 if __name__ == "__main__":
