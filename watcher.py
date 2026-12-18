@@ -32,7 +32,7 @@ EXCLUDE = [
     "お葬式","あげた方","経験のある方","経験がある方","融資","売った経験","働いた方","ホワイトカラー",
     "50代限定","60代限定","40代限定","50代の方","60代の方",
     # user facts (2026-12-01): never signed up for fiber himself, no 格安SIM campaign since 2023-12
-    "光回線","格安SIM",
+    "光回線","格安SIM","電話占い",
 ]
 def fetch():
     req = urllib.request.Request(URL, headers={"User-Agent": "Mozilla/5.0"})
